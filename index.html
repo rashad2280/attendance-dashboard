@@ -75,7 +75,7 @@ h1{margin:0;font-size:clamp(23px,6.4vw,36px);line-height:1.1;font-weight:800}
   </style>
   <div class="after">
     <p id="warn" role="alert" hidden></p>
-    <button id="copy" class="main">העתקת הסיכום כטקסט לוואטסאפ</button>
+    <button id="shot" class="main">שיתוף תמונה לוואטסאפ</button>
     <p>לעדכון: לוחצים על שורת המוקד, ממלאים ושומרים. הלוח מתאפס בכל יום בחצות.</p>
   </div>
 </main>
@@ -168,7 +168,7 @@ function live(){const c=open;if(c&&c.parts.length>1)$('dtot').textContent=c.part
 function openForm(c,draft){
   open=c;const d=cur(c);
   $('dname').textContent=c.name;$('dmgr').textContent=c.mgr+(d?.at?' · עודכן '+d.at:'');
-  $('fields').innerHTML=field('need','דרישה','(לא חובה)')+c.parts.map(p=>field(...p)).join('')
+  $('fields').innerHTML=field('need','דרישה')+c.parts.map(p=>field(...p)).join('')
     +(c.parts.length>1?'<div class="f tot"><span>סה״כ נוכחות</span><output id="dtot">0</output></div>':'')
     +c.extra.map(([k,l])=>field(k,l,'(לא בסה״כ)')).join('')+field('course','בקורס / חניכה','(לא בסה״כ)');
   for(const e of $('fields').querySelectorAll('input')){const k=e.dataset.k,v=k==='need'||k==='course'?d?.[k]:d?.vals?.[k];e.value=draft?draft[k]??'':Number.isFinite(v)?v:''}
@@ -190,7 +190,7 @@ $('fields').addEventListener('input',e=>{
   const v=e.target.value.replace(/[٠-٩]/g,x=>x.charCodeAt(0)-1632).replace(/\D/g,'');
   if(v!==e.target.value)e.target.value=v;live()});
 $('form').addEventListener('submit',e=>{
-  e.preventDefault();const c=open,bad=c.parts.find(([k])=>read($('f-'+k))===null);
+  e.preventDefault();const c=open,bad=[['need','דרישה'],...c.parts].find(([k])=>read($('f-'+k))===null);
   if(bad){err('חסר מספר בשדה: '+bad[1]+'. אם אין, כתבו 0.');$('f-'+bad[0]).focus();return}
   const vals={};for(const [k] of [...c.parts,...c.extra])vals[k]=read($('f-'+k));
   const d={date:today(),at:clock(),need:read($('f-need')),course:read($('f-course')),vals,note:$('note').value.trim()};
@@ -200,12 +200,65 @@ $('clear').onclick=()=>{const c=open;write(()=>db.doc('status/'+c.id).delete())}
 $('close').onclick=()=>$('dlg').close();
 $('dlg').addEventListener('close',()=>{open=null});
 
-$('copy').onclick=async()=>{
-  const got=C.filter(cur),miss=C.filter(c=>!cur(c));
-  const t=['*נוכחות מערך לקוחות*',dayText(),'',...got.map(c=>{const d=cur(c),g=gapText(gap(c,d));return `${c.name}: ${sum(c,d)}`+(Number.isFinite(d.need)?` מתוך ${d.need} (${g})`:'')}),'',`*סה״כ נוכחות: ${got.reduce((s,c)=>s+sum(c,cur(c)),0)}*`];
-  if(miss.length)t.push('טרם עדכנו: '+miss.map(c=>c.name).join(', '));
-  let m='הועתק';try{await navigator.clipboard.writeText(t.join('\n'))}catch(e){m='ההעתקה נחסמה, אפשר לצלם מסך'}
-  const b=$('copy'),o='העתקת הסיכום כטקסט לוואטסאפ';b.textContent=m;setTimeout(()=>b.textContent=o,2000)};
+/* תמונה מלאה של הלוח, לשיתוף או להעתקה */
+async function picture(){
+  const F=(w,z)=>`${w} ${z}px Heebo, Arial, sans-serif`;
+  try{await Promise.all([400,500,700,800].map(w=>document.fonts.load(F(w,30),'אב12')))}catch(e){}
+  const W=1080,R=1024,L=56,cv=document.createElement('canvas'),x=cv.getContext('2d');
+  const wrap=(t,z,max)=>{x.font=F(400,z);const out=[];let l='';for(const w of String(t).split(' ')){const n=l?l+' '+w:w;if(l&&x.measureText(n).width>max){out.push(l);l=w}else l=n}if(l)out.push(l);return out};
+  const rows=C.map(c=>{const d=cur(c),bits=[];
+    if(d&&c.parts.length>1)bits.push(...wrap(c.parts.map(([k,l])=>l+' '+n(d.vals?.[k])).join(' · '),29,500));
+    if(d?.note)bits.push(...wrap(d.note,29,500));
+    if(!bits.length)bits.push(c.mgr);
+    return {c,d,bits,h:76+bits.length*36}});
+  const HH=350,TOP=HH+66,body=rows.reduce((s,r)=>s+r.h,0);
+  cv.width=W;cv.height=TOP+body+20+150+44;
+  x.direction='rtl';x.textBaseline='alphabetic';
+  const T=(t,px,py,f,col,al='right')=>{x.font=f;x.fillStyle=col;x.textAlign=al;x.fillText(t,px,py)};
+  const box=(a,b,w,h,q)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,q):x.rect(a,b,w,h)};
+  const INK='#2a1424',DIM='#75586c',BR='#a8155f';
+  x.fillStyle='#fff';x.fillRect(0,0,W,cv.height);x.fillStyle=BR;x.fillRect(0,0,W,HH);
+  const got=C.filter(cur),add=f=>got.length?String(got.reduce((s,c)=>s+f(cur(c),c),0)):'–';
+  T('נוכחות מערך לקוחות',R,122,F(800,66),'#fff');T(dayText(),R,182,F(400,38),'#fff');
+  T(add((d,c)=>sum(c,d)),170,170,F(800,150),'#fff','center');T('סה״כ נוכחות',170,220,F(500,32),'#fff','center');
+  const sw=(R-L-7*10)/C.length;
+  C.forEach((c,i)=>{x.fillStyle=cur(c)?'#fff':'#ffffff47';box(R-(i+1)*sw-i*10,250,sw,20,7);x.fill()});
+  T(got.length===C.length?'כל המוקדים עדכנו':`עדכנו ${got.length} מתוך ${C.length} מוקדים`,R,318,F(500,32),'#fff');
+  const X={need:470,got:325,gap:145};
+  T('מוקד',R,HH+46,F(400,29),DIM);T('דרישה',X.need,HH+46,F(400,29),DIM,'center');T('נוכחות',X.got,HH+46,F(400,29),DIM,'center');T('פער',X.gap,HH+46,F(400,29),DIM,'center');
+  let y=TOP;
+  for(const {c,d,bits,h} of rows){
+    x.fillStyle='#ecdfe7';x.fillRect(L,y,R-L,2);
+    T(c.name,R,y+50,F(700,38),INK);bits.forEach((t,i)=>T(t,R,y+88+i*36,F(400,29),DIM));
+    const m=y+h/2;
+    if(d){const g=gap(c,d);
+      T(Number.isFinite(d.need)?String(d.need):'–',X.need,m+14,F(400,42),INK,'center');
+      T(String(sum(c,d)),X.got,m+20,F(800,58),INK,'center');
+      T(gapText(g)||'–',X.gap,m+12,F(700,35),g===null?INK:g<0?'#b93a00':'#0b6e69','center')
+    }else T('ממתין לעדכון',L,m+12,F(700,33),BR,'left');
+    y+=h}
+  y+=20;x.fillStyle='#faf3f7';box(L,y,R-L,150,24);x.fill();
+  const cw=(R-L)/3;
+  [[add((d,c)=>c.id.startsWith('isracard')?sum(c,d):0),'סה״כ ישראכרט'],[add(d=>n(d.course)),'בקורס / חניכה'],[add(d=>n(d.vals?.playcard)),'פלייקארד חדרה']]
+    .forEach(([v,l],i)=>{const cx=R-cw*(i+.5);T(v,cx,y+76,F(800,54),INK,'center');T(l,cx,y+120,F(400,29),DIM,'center')});
+  return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(Error('blob')),'image/png'));
+}
+const touch=matchMedia('(pointer:coarse)').matches,LBL=touch?'שיתוף תמונה לוואטסאפ':'העתקת תמונה לוואטסאפ';
+$('shot').textContent=LBL;
+const say=t=>{$('shot').textContent=t;setTimeout(()=>$('shot').textContent=LBL,2500)};
+$('shot').onclick=async()=>{
+  const name='nochehut-'+today()+'.png',p=picture();
+  const save=async()=>{const u=URL.createObjectURL(await p),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),20000);say('התמונה נשמרה בהורדות')};
+  try{
+    if(touch){
+      const f=new File([await p],name,{type:'image/png'});
+      if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}
+      await save()
+    }else{
+      try{await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);say('התמונה הועתקה, הדביקו בוואטסאפ')}catch(e){await save()}
+    }
+  }catch(e){if(e.name!=='AbortError')say('לא הצליח, אפשר לנסות שוב')}
+};
 
 /* מעבר יום כשהדף נשאר פתוח */
 const roll=()=>{if(today()!==shown)render()};
