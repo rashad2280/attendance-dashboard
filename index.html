@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>נוכחות מערך לקוחות</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0f19);--ink:light-dark(#2a1424,#fbeef6);--dim:light-dark(#75586c,#c3a3b8);--line:light-dark(#ecdfe7,#40283a);--soft:light-dark(#faf3f7,#2a1725);--brand:#a8155f;--act:light-dark(#a8155f,#ff8ac4);--ok:light-dark(#0b6e69,#6fd8d0);--bad:light-dark(#b93a00,#ffa270)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Heebo,Arial,sans-serif;overflow-x:clip}
+.in{max-width:760px;margin:auto;padding-inline:16px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--brand);color:#fff;padding-block:14px 16px}
+header .top{display:flex;justify-content:space-between;align-items:end;gap:16px}
+h1{margin:0;font-size:clamp(23px,6.4vw,36px);line-height:1.1;font-weight:800}
+#day{margin:4px 0 0;font-size:16px}
+.sum{text-align:center;flex:none}
+#total{display:block;font-size:clamp(52px,15vw,84px);line-height:.9;font-weight:800}
+.sum small{font-size:14px}
+#segs{display:flex;gap:4px;margin-top:14px}
+#segs i{flex:1;height:9px;border-radius:3px;background:#ffffff47}
+#segs i.on{background:#fff}
+#prog{margin:7px 0 0;font-size:14px}
+</style>
+<header><div class="in">
+  <div class="top">
+    <div><h1>נוכחות מערך לקוחות</h1><p id="day"></p></div>
+    <div class="sum"><b id="total" class="num">–</b><small>סה״כ נוכחות</small></div>
+  </div>
+  <div id="segs" aria-hidden="true"></div>
+  <p id="prog" role="status">טוען נתונים…</p>
+</div></header>
+
+<style>
+.row{display:grid;grid-template-columns:minmax(0,1fr) 48px 56px 62px;gap:4px;align-items:center;width:100%}
+.cap{font-size:13px;color:var(--dim);padding-block:8px 4px;text-align:center}
+.cap span:first-child{text-align:start}
+#rows{list-style:none;margin:0;padding:0}
+#rows .row{border:0;border-top:1px solid var(--line);background:none;padding:7px 0;min-height:50px;text-align:center}
+#rows .row:hover{background:var(--soft)}
+.who{text-align:start}
+.who b{display:block;font-weight:700;line-height:1.2}
+.who small{display:block;font-size:13px;line-height:1.3;color:var(--dim)}
+.need{font-size:17px}
+.got{font-size:23px;font-weight:800}
+.gap{font-size:14px;font-weight:700}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.wait{grid-column:2/-1;justify-self:end;font-size:14px;font-weight:700;color:var(--act);border:1.5px dashed;border-radius:8px;padding:5px 12px}
+#foot{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:10px;margin:8px 0 0;padding:10px 4px;text-align:center}
+#foot div{font-size:13px;color:var(--dim)}
+#foot b{display:block;font-size:21px;line-height:1.1;font-weight:800;color:var(--ink)}
+</style>
+<main class="in">
+  <div class="row cap"><span>מוקד</span><span>דרישה</span><span>נוכחות</span><span>פער</span></div>
+  <ul id="rows"></ul>
+  <div id="foot" class="num"></div>
+  <style>
+  .after{padding-block:18px 40px}
+  .main{min-height:48px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;padding:0 20px;width:100%}
+  .main:disabled{opacity:.6}
+  .after p{font-size:14px;color:var(--dim);margin:10px 0 0}
+  #warn{background:var(--soft);color:var(--bad);font-weight:500;border-radius:10px;padding:12px;margin:0 0 12px}
+  </style>
+  <div class="after">
+    <p id="warn" role="alert" hidden></p>
+    <button id="copy" class="main">העתקת הסיכום כטקסט לוואטסאפ</button>
+    <p>לעדכון: לוחצים על שורת המוקד, ממלאים ושומרים. הלוח מתאפס בכל יום בחצות.</p>
+  </div>
+</main>
+
+<style>
+dialog{border:0;padding:0;width:min(460px,calc(100vw - 24px));max-height:92dvh;border-radius:16px;background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#1d0f19b3}
+dialog form{padding:18px}
+dialog h2{margin:0;font-size:23px;line-height:1.15;font-weight:800}
+#dmgr{margin:2px 0 12px;color:var(--dim);font-size:15px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 116px;align-items:center;gap:12px;padding:5px 0}
+.f small{color:var(--dim);font-size:13px}
+.f input,#note{height:46px;border:1.5px solid var(--dim);border-radius:9px;background:var(--bg);width:100%;padding:0 12px}
+.f input{text-align:center;font-size:20px;font-weight:700}
+.f.tot{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-weight:700}
+.f.tot output{text-align:center;font-size:24px;font-weight:800}
+#nl{display:block;margin:8px 0 14px}
+#derr{color:var(--bad);font-weight:500;margin:0 0 10px}
+.btns{display:flex;gap:8px}
+.btns .main{flex:1}
+.sec{min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:none;padding:0 14px}
+</style>
+<dialog id="dlg" aria-labelledby="dname"><form id="form" novalidate autocomplete="off">
+  <h2 id="dname"></h2><p id="dmgr"></p>
+  <div id="fields"></div>
+  <label id="nl">הערה <small>(לא חובה)</small><input id="note" maxlength="60"></label>
+  <p id="derr" role="alert" hidden></p>
+  <div class="btns"><button id="save" class="main">שמירה</button><button type="button" id="clear" class="sec">מחיקה</button><button type="button" id="close" class="sec">סגירה</button></div>
+</form></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ONE=[['on','נוכחות (צפי מחוברים)']];
+/* רשימת המוקדים: parts נכנסים לסה״כ, extra לא */
+const C=[
+ {id:'isracard-migdal',name:'ישראכרט מגדל העמק',mgr:'לינא חמדאן',parts:[['service','שירות'],['resp','אחראים'],['approvals','אישורים'],['poalim','בנק הפועלים']],extra:[]},
+ {id:'isracard-hadera',name:'ישראכרט חדרה',mgr:'חן כהן',parts:[['service','שירות'],['resp','אחראים']],extra:[['playcard','פלייקארד']]},
+ {id:'cibus',name:'סיבוס',mgr:'חן כהן',parts:ONE,extra:[]},
+ {id:'bit',name:'ביט',mgr:'סלים ריזק',parts:ONE,extra:[]},
+ {id:'shufersal',name:'שופרסל',mgr:'אירה ביללוב',parts:ONE,extra:[]},
+ {id:'interior',name:'משרד הפנים – מקומיות',mgr:'אירה ביללוב',parts:ONE,extra:[]},
+ {id:'cellcom',name:'סלקום שירות',mgr:'עומר חלומי',parts:ONE,extra:[]},
+ {id:'partner',name:'פרטנר',mgr:'סיון ירושלמי',parts:ONE,extra:[]}
+];
+const TZ='Asia/Jerusalem';
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const clock=()=>new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).format(new Date());
+const dayText=()=>{const n=new Date();return new Intl.DateTimeFormat('he-IL',{timeZone:TZ,weekday:'long'}).format(n)+' '+today().split('-').reverse().join('.')};
+const n=v=>Number.isFinite(v)?v:0;
+const sum=(c,d)=>c.parts.reduce((s,[k])=>s+n(d.vals?.[k]),0);
+/* כתובת Firebase Realtime Database */
+const FB='https://attendance-dashboard-fa370-default-rtdb.europe-west1.firebasedatabase.app';
+/* קוד הגישה מגיע מהקישור עצמו (#קוד) ולא נשמר בקוד המקור */
+const code=()=>decodeURIComponent(location.hash.slice(1)).replace(/[^A-Za-z0-9-]/g,'');
+function fire(){
+  const base=FB.replace(/\/+$/,'')+'/att/'+code()+'/';let cb,fail,last='';
+  const req=async(path,o)=>{const x=await fetch(base+path+'.json',{cache:'no-store',...o});if(!x.ok)throw Error(x.status);return x.json()};
+  const pull=async()=>{try{const j=await req('status')||{},t=JSON.stringify(j);if(t!==last||!loaded){last=t;cb({docs:Object.entries(j).map(([id,d])=>({id,data:()=>d}))})}}catch(e){if(!loaded)fail(e)}};
+  return {collection:()=>({onSnapshot(f,e){cb=f;fail=e;pull();setInterval(()=>{if(!document.hidden)pull()},8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}}),
+    doc:path=>({set:async d=>{await req(path,{method:'PUT',body:JSON.stringify(d)});await pull()},delete:async()=>{await req(path,{method:'DELETE'});await pull()}})};
+}
+let db=null,docs={},loaded=false,shown='',open=null;
+
+const cur=c=>{const d=docs[c.id];return d&&d.date===today()?d:null};
+const gap=(c,d)=>Number.isFinite(d.need)?sum(c,d)-d.need:null;
+const gapText=g=>g===null?'':g<0?'חסר '+-g:g>0?'עודף '+g:'מלא';
+
+function render(){
+  shown=today();$('day').textContent=dayText();
+  const got=C.filter(cur),miss=C.filter(c=>!cur(c));
+  $('segs').innerHTML=C.map(c=>`<i class="${cur(c)?'on':''}"></i>`).join('');
+  $('total').textContent=got.length?got.reduce((s,c)=>s+sum(c,cur(c)),0):'–';
+  if(loaded)$('prog').textContent=miss.length?`עדכנו ${got.length} מתוך ${C.length} מוקדים`:'כל המוקדים עדכנו, אפשר לצלם ולשלוח';
+  $('rows').innerHTML=C.map(c=>{
+    const d=cur(c);
+    if(!d)return `<li><button class="row" data-id="${c.id}"><span class="who"><b>${c.name}</b><small>${c.mgr}</small></span><span class="wait">ממתין לעדכון</span></button></li>`;
+    const g=gap(c,d),bits=[];
+    if(c.parts.length>1)bits.push(c.parts.map(([k,l])=>l+' '+n(d.vals?.[k])).join(' · '));
+    if(d.note)bits.push(esc(d.note));
+    return `<li><button class="row num" data-id="${c.id}"><span class="who"><b>${c.name}</b><small>${bits.join('<br>')||c.mgr}</small></span><span class="need">${Number.isFinite(d.need)?d.need:'–'}</span><span class="got">${sum(c,d)}</span><span class="gap ${g===null?'':g<0?'bad':'ok'}">${gapText(g)||'–'}</span></button></li>`}).join('');
+  const add=f=>got.length?got.reduce((s,c)=>s+f(cur(c),c),0):'–';
+  $('foot').innerHTML=[[add((d,c)=>c.id.startsWith('isracard')?sum(c,d):0),'סה״כ ישראכרט'],[add(d=>n(d.course)),'בקורס / חניכה'],[add(d=>n(d.vals?.playcard)),'פלייקארד חדרה']].map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join('');
+}
+
+const field=(k,l,h='')=>`<div class="f"><label for="f-${k}">${l}${h?` <small>${h}</small>`:''}</label><input id="f-${k}" data-k="${k}" inputmode="numeric" maxlength="4"></div>`;
+const read=e=>{const t=e.value.trim();return t===''?null:+t};
+function live(){const c=open;if(c&&c.parts.length>1)$('dtot').textContent=c.parts.reduce((s,[k])=>s+n(read($('f-'+k))),0)}
+function openForm(c,draft){
+  open=c;const d=cur(c);
+  $('dname').textContent=c.name;$('dmgr').textContent=c.mgr+(d?.at?' · עודכן '+d.at:'');
+  $('fields').innerHTML=field('need','דרישה','(לא חובה)')+c.parts.map(p=>field(...p)).join('')
+    +(c.parts.length>1?'<div class="f tot"><span>סה״כ נוכחות</span><output id="dtot">0</output></div>':'')
+    +c.extra.map(([k,l])=>field(k,l,'(לא בסה״כ)')).join('')+field('course','בקורס / חניכה','(לא בסה״כ)');
+  for(const e of $('fields').querySelectorAll('input')){const k=e.dataset.k,v=k==='need'||k==='course'?d?.[k]:d?.vals?.[k];e.value=draft?draft[k]??'':Number.isFinite(v)?v:''}
+  $('note').value=draft?draft.note??'':d?.note??'';
+  $('clear').hidden=!d;$('derr').hidden=true;live();
+  if(!$('dlg').open)$('dlg').showModal();
+}
+const err=t=>{$('derr').textContent=t;$('derr').hidden=false};
+const NOSAVE='אי אפשר לשמור כרגע. בקשו מרשאד קישור או הרשאה.';
+async function write(fn){
+  if(!db)return err(NOSAVE);
+  $('save').disabled=$('clear').disabled=true;
+  try{await fn();$('dlg').close()}
+  catch(e){err('השמירה לא הצליחה. בדקו חיבור והרשאת עריכה ונסו שוב.')}
+  finally{$('save').disabled=$('clear').disabled=false}
+}
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openForm(C.find(c=>c.id===b.dataset.id))});
+$('fields').addEventListener('input',e=>{
+  const v=e.target.value.replace(/[٠-٩]/g,x=>x.charCodeAt(0)-1632).replace(/\D/g,'');
+  if(v!==e.target.value)e.target.value=v;live()});
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();const c=open,bad=c.parts.find(([k])=>read($('f-'+k))===null);
+  if(bad){err('חסר מספר בשדה: '+bad[1]+'. אם אין, כתבו 0.');$('f-'+bad[0]).focus();return}
+  const vals={};for(const [k] of [...c.parts,...c.extra])vals[k]=read($('f-'+k));
+  const d={date:today(),at:clock(),need:read($('f-need')),course:read($('f-course')),vals,note:$('note').value.trim()};
+  write(()=>db.doc('status/'+c.id).set(d));
+});
+$('clear').onclick=()=>{const c=open;write(()=>db.doc('status/'+c.id).delete())};
+$('close').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('close',()=>{open=null});
+
+$('copy').onclick=async()=>{
+  const got=C.filter(cur),miss=C.filter(c=>!cur(c));
+  const t=['*נוכחות מערך לקוחות*',dayText(),'',...got.map(c=>{const d=cur(c),g=gapText(gap(c,d));return `${c.name}: ${sum(c,d)}`+(Number.isFinite(d.need)?` מתוך ${d.need} (${g})`:'')}),'',`*סה״כ נוכחות: ${got.reduce((s,c)=>s+sum(c,cur(c)),0)}*`];
+  if(miss.length)t.push('טרם עדכנו: '+miss.map(c=>c.name).join(', '));
+  let m='הועתק';try{await navigator.clipboard.writeText(t.join('\n'))}catch(e){m='ההעתקה נחסמה, אפשר לצלם מסך'}
+  const b=$('copy'),o='העתקת הסיכום כטקסט לוואטסאפ';b.textContent=m;setTimeout(()=>b.textContent=o,2000)};
+
+/* מעבר יום כשהדף נשאר פתוח */
+const roll=()=>{if(today()!==shown)render()};
+setInterval(roll,20000);document.addEventListener('visibilitychange',roll);
+
+const warn=t=>{$('warn').textContent=t;$('warn').hidden=!t};
+async function start(s){
+  render();
+  if(s?.id){const c=C.find(c=>c.id===s.id);if(c)openForm(c,s.f)}
+  const t=setTimeout(()=>{if(!loaded){$('prog').textContent='הנתונים עוד לא נטענו';warn('הטעינה מתעכבת. בדקו חיבור לאינטרנט.')}},10000);
+  if(FB){
+    if(code().length<16){clearTimeout(t);$('prog').textContent='הקישור לא מלא';warn('חסר קוד גישה בקישור. פתחו את הקישור המלא שרשאד שלח.');return}
+    db=fire();
+  }
+  db.collection('status').onSnapshot(q=>{
+    clearTimeout(t);loaded=true;warn('');docs={};for(const d of q.docs)docs[d.id]=d.data();render();
+  },()=>{clearTimeout(t);$('prog').textContent='הנתונים לא זמינים';warn('אין גישה לנתונים. בקשו מרשאד הרשאה לקישור.')});
+}
+start();
+}
+</script>
+</body>
+</html>
