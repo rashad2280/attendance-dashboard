@@ -224,6 +224,8 @@ async function start(s){
     clearTimeout(t);loaded=true;warn('');docs={};for(const d of q.docs)docs[d.id]=d.data();render();
   },()=>{clearTimeout(t);$('prog').textContent='הנתונים לא זמינים';warn('אין גישה לנתונים. בקשו מרשאד הרשאה לקישור.')});
 }
+/* הדבקת הקישור המלא בלשונית פתוחה משנה רק את הקוד, לכן טוענים מחדש */
+addEventListener('hashchange',()=>location.reload());
 start();
 }
 </script>
