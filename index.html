@@ -32,7 +32,8 @@ h1{margin:0;font-size:clamp(23px,6.4vw,36px);line-height:1.1;font-weight:800}
 #segs{display:flex;gap:4px;margin-top:14px}
 #segs i{flex:1;height:9px;border-radius:3px;background:#ffffff47}
 #segs i.on{background:#fff}
-#prog{margin:7px 0 0;font-size:14px}
+#prog{margin:9px 0 0;font-size:14px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#prog b{font-size:21px;line-height:1.2;font-weight:700}
 </style>
 <header><div class="in">
   <div class="top">
@@ -145,12 +146,20 @@ const cur=c=>{const d=docs[c.id];return d&&d.date===today()?d:null};
 const gap=(c,d)=>Number.isFinite(d.need)?sum(c,d)-d.need:null;
 const gapText=g=>g===null?'':g<0?'חסר '+-g:g>0?'עודף '+g:'מלא';
 
+/* אחוז נוכחות מערך: נוכחות חלקי דרישה, רק במוקדים שמילאו דרישה */
+const PCT='אחוז נוכחות מערך';
+function pct(){
+  const a=C.filter(c=>Number.isFinite(cur(c)?.need)),need=a.reduce((s,c)=>s+cur(c).need,0),on=a.reduce((s,c)=>s+sum(c,cur(c)),0);
+  if(!need)return '–';
+  const p=Math.round(on/need*100);return (p===100&&on<need?99:p)+'%';
+}
+
 function render(){
   shown=today();$('day').textContent=dayText();
   const got=C.filter(cur),miss=C.filter(c=>!cur(c));
   $('segs').innerHTML=C.map(c=>`<i class="${cur(c)?'on':''}"></i>`).join('');
   $('total').textContent=got.length?got.reduce((s,c)=>s+sum(c,cur(c)),0):'–';
-  if(loaded)$('prog').textContent=miss.length?`עדכנו ${got.length} מתוך ${C.length} מוקדים`:'כל המוקדים עדכנו, אפשר לצלם ולשלוח';
+  if(loaded)$('prog').innerHTML=`<b class="num">${PCT}: ${pct()}</b>`+(miss.length?`<span>עדכנו ${got.length} מתוך ${C.length}</span>`:'');
   $('rows').innerHTML=C.map(c=>{
     const d=cur(c);
     if(!d)return `<li><button class="row" data-id="${c.id}"><span class="who"><b>${c.name}</b><small>${c.mgr}</small></span><span class="wait">ממתין לעדכון</span></button></li>`;
@@ -223,7 +232,8 @@ async function picture(){
   T(add((d,c)=>sum(c,d)),170,170,F(800,150),'#fff','center');T('סה״כ נוכחות',170,220,F(500,32),'#fff','center');
   const sw=(R-L-7*10)/C.length;
   C.forEach((c,i)=>{x.fillStyle=cur(c)?'#fff':'#ffffff47';box(R-(i+1)*sw-i*10,250,sw,20,7);x.fill()});
-  T(got.length===C.length?'כל המוקדים עדכנו':`עדכנו ${got.length} מתוך ${C.length} מוקדים`,R,318,F(500,32),'#fff');
+  T(PCT+': '+pct(),R,322,F(700,44),'#fff');
+  if(got.length<C.length)T(`עדכנו ${got.length} מתוך ${C.length}`,L,320,F(400,32),'#fff','left');
   const X={need:470,got:325,gap:145};
   T('מוקד',R,HH+46,F(400,29),DIM);T('דרישה',X.need,HH+46,F(400,29),DIM,'center');T('נוכחות',X.got,HH+46,F(400,29),DIM,'center');T('פער',X.gap,HH+46,F(400,29),DIM,'center');
   let y=TOP;
